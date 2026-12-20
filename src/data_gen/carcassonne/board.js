@@ -1,199 +1,223 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const colors = ['#2058cc', '#c3442b'];
-const svg = body => `<svg viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;
+const colors = ['#68caff', '#ff859a'];
 const rotate = (n, body) => `<g transform="rotate(${90 * n} 50 50)">${body}</g>`;
-const meeple = p => `<path fill="${colors[p]}" stroke="white" stroke-width="6" stroke-linejoin="round"
-  d="M37 33a16 16 0 1 1 26 0l24 8q12 7 0 17l-15-2 12 30q2 8-7 8H61L50 76 39 94H23q-9 0-7-8l12-30-15 2Q1 48 13 41Z"/>`;
 
-// Draw the unrotated tile once. Each path starts from a north-facing feature.
+// Draw each tile type once. Paths start from the north edge.
 function terrain(t) {
   const sides = type => [0, 1, 2, 3].filter(i => t.edges[(i + 1) % 4] === type);
   const roads = sides('R'), cities = sides('C');
-  let art = `<rect width="100" height="100" fill="#bfda94"/>
-    <path d="m14 24 3 4 2-6m56 55 3 4 2-6m-61-4 3 4 2-6m50-38 3 4 2-6" fill="none" stroke="#92b973" stroke-width="2"/>`;
+  const corner = sides => sides[1] - sides[0] === 3 ? 3 : sides[0];
+  let art = '<rect width="100" height="100" fill="#557661"/>';
   if (roads.length) {
-    let road = roads.map(i => rotate(i, '<path d="M50 -2V50"/>')).join('');
-    if (roads.length === 2 && roads[1] - roads[0] !== 2) {
-      road = rotate(roads[1] - roads[0] === 3 ? 3 : roads[0], '<path d="M50 -2Q50 50 102 50"/>');
-    }
-    art += `<g fill="none"><g stroke="#8f805f" stroke-width="17">${road}</g><g stroke="#fff5d6" stroke-width="12">${road}</g></g>`;
-    if (roads.length > 2) art += '<circle cx="50" cy="50" r="11" fill="#9c6652" stroke="#734d42" stroke-width="2"/>';
+    const bend = roads.length === 2 && roads[1] - roads[0] !== 2;
+    const road = bend ? rotate(corner(roads), '<path d="M50 0V30L70 50H100"/>')
+      : roads.map(i => rotate(i, '<path d="M50 0V50"/>')).join('');
+    art += `<g fill="none" stroke="#e7e2cc" stroke-width="10">${road}</g>`;
+    if (roads.length > 2) art += '<rect x="41" y="41" width="18" height="18" fill="#343637"/>';
   }
   if (cities.length) {
-    const wall = d => `<path d="${d}" fill="#dd9564" stroke="#774b3d" stroke-width="4" stroke-linejoin="round"/>
-      <path d="${d}" fill="none" stroke="#ffdda0" stroke-width="2" stroke-dasharray="4 4"/>`;
+    const wall = d => `<path d="${d}" fill="#bd8055" stroke="#573f33" stroke-width="2.5"/>`;
     if (!t.connected_cities) {
-      for (const i of cities) art += rotate(i, wall('M-3 -3 21 18 39 24H61L79 18 103 -3'));
+      for (const i of cities) art += rotate(i, wall('M-3 -3 20 20H80L103 -3'));
     } else if (cities.length === 4) {
-      art += '<rect width="100" height="100" fill="#dd9564"/>';
+      art += '<rect width="100" height="100" fill="#bd8055"/>';
     } else if (cities.length === 3) {
-      art += rotate(sides('F')[0] ?? roads[0], wall('M-3 -3 23 25 36 42H64L77 25 103 -3V104H-3Z'));
+      art += rotate(sides('F')[0] ?? roads[0], wall('M-3 -3 37 37H63L103 -3V104H-3Z'));
     } else if (cities[1] - cities[0] === 2) {
-      art += rotate(cities[0], wall('M-3 -3 20 24V76L-3 103H103L80 76V24L103 -3Z'));
+      art += rotate(cities[0], wall('M-3 -3 20 20V80L-3 103H103L80 80V20L103 -3Z'));
     } else {
-      art += rotate(cities[1] - cities[0] === 3 ? 3 : cities[0], wall('M-3 -3 26 36 64 74 103 103V-3Z'));
+      art += rotate(corner(cities), wall('M-3 -3 103 103V-3Z'));
     }
-    for (const i of cities) art += rotate(i, '<path d="M30 7h8v6h-8zm26-2h10v7H56z" fill="#b36b4d"/>');
     if (t.shield) {
       const shift = cities.length === 2 && cities[1] - cities[0] !== 2 ? '-16 -12' : '0 -6';
-      art += `<g transform="translate(${shift})"><path d="M38 31H62V44Q62 54 50 60 38 54 38 44Z" fill="#426893" stroke="#fff3c7" stroke-width="3"/><path d="M50 32V57M39 42H61" stroke="#fff3c7" stroke-width="3"/></g>`;
+      art += `<path transform="translate(${shift})" d="M40 34H60V48L50 56 40 48Z" fill="#343637" stroke="#f2e7cd" stroke-width="3"/>`;
     }
   }
-  if (t.monastery) art += `<g stroke="#694536" stroke-width="2.5" stroke-linejoin="round">
-    <path d="M32 43H68V69H32Z" fill="#fff2bd"/><path d="M25 46 50 24 75 46Z" fill="#c25840"/>
-    <path d="M50 25V12M44 17H56M44 69V59a6 6 0 0 1 12 0V69" fill="#694536"/></g>`;
+  if (t.monastery) art += '<path fill="#363837" d="M33 33h34v34H33z"/><path stroke="#e7e2cc" stroke-width="6" d="M50 38V62M39 48H61"/>';
   return art;
 }
 
-let state, art, selected, running = false, busy = false, timer;
+let state, art, current, selected, running = false, busy = false, timer;
 const edge = (tile, rotation, area) => state.types[tile].edges[(Math.floor(area / 3) + rotation) % 4];
-function feature(a) {
-  if (a.area === -1) return 'None';
-  if (a.area === 12) return 'Monastery';
-  const type = edge(state.tile, a.rotation, a.area);
+function feature(rotation, area) {
+  if (area === -1) return 'None';
+  if (area === 12) return 'Monastery';
+  if (area < 0 || area > 12) return 'Area';
+  const type = edge(state.tile, rotation, area);
   if (type === 'C') return 'City';
-  return type === 'R' && a.area % 3 === 1 ? 'Road' : 'Field';
+  return type === 'R' && area % 3 === 1 ? 'Road' : 'Field';
 }
 
 function picture(tile, rotation, owner = -1, area = -1) {
   let drawing = rotate(-rotation, art[tile]);
-  if (owner >= 0) {
+  if (owner >= 0 && area >= 0 && area <= 12) {
     const slot = edge(tile, rotation, area) === 'R' ? area % 3 : 1;
     const [x, y] = area === 12 ? [50, 50] : [
-      [[13, 69], [15, 50], [13, 31]], [[31, 13], [50, 15], [69, 13]],
-      [[87, 31], [85, 50], [87, 69]], [[69, 87], [50, 85], [31, 87]],
+      [[13, 69], [14, 50], [13, 31]], [[31, 13], [50, 14], [69, 13]],
+      [[87, 31], [86, 50], [87, 69]], [[69, 87], [50, 86], [31, 87]],
     ][Math.floor(area / 3)][slot];
-    drawing += `<g transform="translate(${x-14} ${y-14}) scale(.28)">${meeple(owner)}</g>`;
+    drawing += `<g transform="translate(${x} ${y})" fill="#12171a">
+      <rect x="-11" y="-11" width="22" height="22" stroke="#12171a" stroke-width="2" fill="${colors[owner]}"/>
+      <text text-anchor="middle" y="5" font-family="monospace" font-size="15" font-weight="bold">${owner+1}</text></g>`;
   }
-  return svg(drawing);
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${drawing}</svg>`;
 }
 
 const coords = a => `(${a.x}, ${a.y})`;
 const same = (a, b) => a.x === b.x && a.y === b.y;
+const board = $('board'), map = $('map');
 let zoom = 1, panX = 0, panY = 0, drag;
 function layout() {
   if (!state) return;
-  const board = $('board'), tiles = state.board;
+  const tiles = state.pick === null && state.proposal ? [...state.board, state.proposal] : state.board;
   const xs = tiles.map(t => t.x), ys = tiles.map(t => t.y);
   const x = Math.min(...xs), y = Math.max(...ys);
   const w = Math.max(...xs) - x + 1, h = y - Math.min(...ys) + 1;
-  const size = Math.max(4, Math.floor(zoom * Math.min(148, (board.clientWidth - 24)/(w+2), (board.clientHeight - 124)/(h+2))));
+  const size = Math.max(4, Math.floor(zoom * Math.min(140, (board.clientWidth - 32)/(w+2), (board.clientHeight - 48)/(h+2))));
   const left = Math.round(board.clientWidth / 2 - (x + w/2)*size + panX);
   const top = Math.round(board.clientHeight / 2 + (y - h/2)*size + panY);
   board.style.setProperty('--unit', `${size}px`);
   board.style.backgroundPosition = `${left}px ${top}px`;
-  $('map').style.left = `${left}px`;
-  $('map').style.top = `${top}px`;
+  map.style.left = `${left}px`;
+  map.style.top = `${top}px`;
 }
 function fit() { zoom = 1; panX = panY = 0; layout(); }
 $('fit').onclick = fit;
 $('minus').onclick = () => { zoom = Math.max(.5, zoom/1.3); layout(); };
 $('plus').onclick = () => { zoom = Math.min(6, zoom*1.3); layout(); };
-new ResizeObserver(layout).observe($('board'));
-$('board').onpointerdown = e => {
-  if (e.target.closest('button')) return;
-  $('board').setPointerCapture(e.pointerId);
-  drag = [e.clientX - panX, e.clientY - panY];
+new ResizeObserver(layout).observe(board);
+board.onpointerdown = e => {
+  if (e.button !== 0 || e.target.closest('button')) return;
+  board.setPointerCapture(e.pointerId);
+  drag = {x: e.clientX, y: e.clientY, panX, panY};
 };
-$('board').onpointermove = e => {
-  if (drag) { panX = e.clientX - drag[0]; panY = e.clientY - drag[1]; layout(); }
+board.onpointermove = e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+  drag.moved = true;
+  panX = drag.panX + dx;
+  panY = drag.panY + dy;
+  layout();
 };
-$('board').onlostpointercapture = () => { drag = null; };
+board.onpointerup = e => {
+  if (!drag || drag.moved || !current) return;
+  const rect = map.getBoundingClientRect();
+  choose(Math.floor((e.clientX - rect.left) / rect.width), -Math.floor((e.clientY - rect.top) / rect.height), current.rotation);
+};
+board.onlostpointercapture = () => { drag = null; };
 
 function drawBoard() {
-  const current = state.actions[selected];
   const style = t => `left:${t.x*100}%;top:${-t.y*100}%`;
-  $('map').innerHTML = state.board.map(t => `<div class="square" style="${style(t)}"
+  map.innerHTML = state.board.map(t => `<div class="square" style="${style(t)}"
     title="${coords(t)} · Tile ${t.tile} · ${90*t.rotation}°${t.owner < 0 ? '' : ` · P${t.owner+1}, area ${t.area}`}">
     ${picture(t.tile, t.rotation, t.owner, t.area)}</div>`).join('');
-  const seen = new Set();
-  for (const a of state.actions) {
-    if (seen.has(coords(a))) continue;
-    seen.add(coords(a));
+  const positions = new Map(state.actions.map(a => [coords(a), a]));
+  $('legal').textContent = `${positions.size} ${positions.size === 1 ? 'position' : 'positions'}`;
+  $('actions').textContent = `${state.actions.length} actions`;
+  if (current) positions.set(coords(current), current);
+  for (const a of positions.values()) {
     const button = document.createElement('button');
     button.className = 'square';
     button.style.cssText = style(a);
-    button.title = `Place at ${coords(a)}`;
-    button.setAttribute('aria-label', button.title);
-    if (same(a, current)) {
+    if (a === current) {
       button.classList.add('preview');
-      button.innerHTML = picture(state.tile, current.rotation, current.area < 0 ? -1 : state.player, current.area);
+      button.setAttribute('aria-invalid', selected < 0);
+      button.title = `Rotate at ${coords(a)} (R)`;
+      button.innerHTML = picture(state.tile, a.rotation, state.player, a.area);
+      button.onclick = rotatePreview;
     } else {
-      button.onclick = () => choose(a, current.rotation);
+      button.title = `Preview at ${coords(a)}`;
+      button.onclick = () => choose(a.x, a.y, current.rotation);
     }
-    $('map').append(button);
+    button.setAttribute('aria-label', button.title);
+    map.append(button);
   }
-  $('legend').hidden = !current;
-  $('legal').textContent = `${seen.size} ${seen.size === 1 ? 'position' : 'positions'}`;
   layout();
 }
 
-function choose(pos, rotation, area = -1) {
+function choose(x, y, rotation, area = -1) {
   if (busy) return;
   stop();
-  const matches = state.actions.filter(a => same(a, pos) && a.rotation === rotation);
-  const next = matches.find(a => a.area === area) ?? matches[0] ?? pos;
-  selected = state.actions.indexOf(next);
-  preview();
+  preview({x, y, rotation, area});
 }
-$('rotation').onchange = e => choose(state.actions[selected], +e.target.value);
-$('area').onchange = e => {
-  const a = state.actions[selected];
-  choose(a, a.rotation, +e.target.value);
-};
-$('suggestion').onclick = () => { stop(); selected = state.pick; preview(); };
-function preview() {
-  drawBoard();
-  const a = state.actions[selected], pick = state.actions[state.pick];
+function rotatePreview() { choose(current.x, current.y, (current.rotation + 1) % 4); }
+$('rotation').onchange = e => choose(current.x, current.y, +e.target.value);
+$('area').onchange = e => choose(current.x, current.y, current.rotation, +e.target.value);
+$('suggestion').onclick = () => { stop(); preview(state.proposal); };
+
+function preview(a) {
+  current = a;
+  selected = -1;
   $('selection').hidden = !a;
-  $('suggestion').hidden = !pick;
+  $('suggestion').hidden = !state.proposal;
   if (a) {
-    $('tile').textContent = `#${state.tile}`;
+    // SGE lists only distinct rotations. Symmetric tiles may still be turned four ways.
+    const edges = state.types[state.tile].edges;
+    const period = (edges + edges).indexOf(edges, 1);
+    const here = state.actions.filter(b => same(a, b));
+    const choices = r => here.filter(b => b.rotation === r % period);
+    const moves = a.rotation >= 0 && a.rotation < 4 ? choices(a.rotation) : [];
+    const proposed = a === state.proposal;
+    selected = proposed ? (state.pick ?? -1) : state.actions.indexOf(moves.find(b => b.area === a.area));
+    $('tile').textContent = `Tile ${state.tile}`;
     $('draw').innerHTML = picture(state.tile, a.rotation);
     $('position').textContent = coords(a);
-    const here = state.actions.filter(b => same(a, b));
-    const rotations = [...new Set(here.map(b => b.rotation))];
-    $('rotation').replaceChildren(...rotations.map(r => new Option(`↺ ${r*90}°`, r)));
+    const rotations = new Set([0, 1, 2, 3, a.rotation]);
+    $('rotation').replaceChildren(...Array.from(rotations, r => {
+      const option = new Option(`${r*90}°`, r);
+      option.disabled = r < 0 || r > 3;
+      option.classList.toggle('invalid', !choices(r).length);
+      return option;
+    }));
     $('rotation').value = a.rotation;
-    $('rotation').disabled = rotations.length === 1;
-    $('area').replaceChildren(...here.filter(b => b.rotation === a.rotation)
-      .map(b => new Option(b.area === -1 ? 'None' : `${feature(b)} · ${b.area}`, b.area)));
+    const areas = new Set([-1, ...moves.map(b => b.area), a.area]);
+    $('area').replaceChildren(...Array.from(areas, id =>
+      new Option(id === -1 ? 'None' : `${feature(a.rotation, id)} · ${id}`, id)));
     $('area').value = a.area;
-    $('area').disabled = $('area').length === 1;
-    if (pick) {
-      const chosen = selected === state.pick;
-      $('suggestion').disabled = chosen;
-      $('suggestion').textContent = chosen ? `Pick #${selected} · ${state.actions.length} legal actions` : `Restore pick #${state.pick} · Preview #${selected}`;
-    }
+    $('area').disabled = areas.size === 1;
+    $('position').classList.toggle('invalid', !here.length);
+    $('rotation').classList.toggle('invalid', here.length > 0 && !moves.length);
+    $('area').classList.toggle('invalid', moves.length > 0 && selected < 0);
+    $('suggestion').disabled = proposed;
+    const index = state.pick === null ? '' : ` #${state.pick}`;
+    $('suggestion').textContent = (proposed ? 'Pick' : 'Restore') + index;
+    $('suggestion').classList.toggle('invalid', state.pick === null);
   }
+  $('step').disabled = selected < 0;
+  $('run').disabled = selected < 0 || state.pick === null;
+  if ($('run').disabled) stop();
+  drawBoard();
 }
 
 function render() {
-  selected = state.pick ?? 0;
   art ??= state.types.map(terrain);
   const done = state.player === null, team = state.mode === 'collaborative';
   $('turn').textContent = done ? 'Game over' : `Turn ${state.board.length}`;
-  $('deck').textContent = `${state.remaining} in deck`;
+  $('deck').textContent = `Deck ${state.remaining}`;
   $('players').innerHTML = state.scores.map((score, i) => `<tr aria-current="${i === state.player}">
-    <td style="color:${colors[i]}">${svg(meeple(i))}Player ${i+1}</td><td>${state.meeples[i]} / 7</td><td>${score}</td></tr>`).join('');
-  $('total').hidden = !team;
+    <td style="--player:${colors[i]}">P${i+1}</td><td>${score}</td><td>${state.meeples[i]} / 7</td></tr>`).join('');
+  $('total').hidden = !team || done;
   $('total').textContent = `Team score: ${state.utility[0]}`;
   $('result').hidden = !done;
   if (done) $('result').textContent = team ? `Final team score: ${state.utility[0]}` :
     state.winners.length > 1 ? 'Draw' : `Player ${state.winners[0] + 1} wins`;
   $('policy').textContent = state.policy;
+  $('policy').title = state.policy;
   $('undo').disabled = state.board.length === 1;
-  $('step').disabled = done;
-  $('run').disabled = done || !!state.error;
-  $('hint').hidden = done;
   $('error').hidden = !state.error;
   $('error').textContent = state.error;
-  if (done || state.error) stop();
-  preview();
+  preview(state.proposal ?? state.actions[0]);
 }
 
-function stop() { clearTimeout(timer); running = false; $('run').textContent = 'Run'; }
+function playback(on) {
+  clearTimeout(timer);
+  running = on;
+  $('run').setAttribute('aria-pressed', on);
+  $('run').querySelector('span').textContent = on ? 'Pause' : 'Run';
+}
+function stop() { playback(false); }
 async function request(path, data) {
   if (busy) return;
   busy = true;
@@ -203,9 +227,11 @@ async function request(path, data) {
     const next = await response.json();
     if (!response.ok) throw Error(next.error);
     state = next;
-    $('seed').value = state.seed;
-    $('mode').value = state.mode;
-    if (path === '/reset') fit();
+    if (path === '/reset' || path === '/state') {
+      $('seed').value = state.seed;
+      $('mode').value = state.mode;
+      fit();
+    }
     render();
     if (running) timer = setTimeout(() => request('/step', {index: state.pick}), 550);
   } catch (error) {
@@ -222,14 +248,14 @@ $('step').onclick = () => { stop(); request('/step', {index: selected}); };
 $('run').onclick = () => {
   if (running) return stop();
   if (busy) return;
-  running = true;
-  $('run').textContent = 'Pause';
+  playback(true);
   request('/step', {index: state.pick});
 };
 document.onkeydown = e => {
   if (!state || e.target.matches('input,select') || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === 'ArrowRight') $('step').click();
   if (e.key === 'ArrowLeft') $('undo').click();
+  if (e.code === 'KeyR' && current) rotatePreview();
   if (e.code === 'Space' && !e.target.closest('button')) { e.preventDefault(); $('run').click(); }
 };
 request('/state');

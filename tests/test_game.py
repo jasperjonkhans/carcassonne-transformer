@@ -97,10 +97,24 @@ class DebuggerTests(unittest.TestCase):
         session.update("/step", {"index": 1, "version": 3})
         self.assertEqual(session.game.state, after)
 
-    def test_bad_prediction_is_reported_not_played(self):
-        session = _Session(lambda _: Action(0, 0, 0), 0, "competitive")
-        self.assertIsNone(session.pick)
-        self.assertIn("illegal policy action", session.error)
-        self.assertEqual(len(session.game.state.board), 1)
-        with self.assertRaises(ValueError):
-            session.update("/step", {"index": -1, "version": 0})
+    def test_illegal_policy_moves_are_previewed_but_never_played(self):
+        for move in (Action(0, 0, 0), Action(5, 3, 0), Action(0, -1, 0)):
+            with self.subTest(move=move):
+                session = _Session(lambda _: move, 2084, "competitive")
+                original = session.game.state
+                snapshot = session.snapshot()
+                self.assertEqual(snapshot["proposal"], asdict(move))
+                self.assertIsNone(snapshot["pick"])
+                self.assertIsNone(snapshot["error"])
+                with self.assertRaises(ValueError):
+                    session.update("/step", {"index": -1, "version": 0})
+                self.assertIs(session.game.state, original)
+                session.update("/step", {"index": 0, "version": 0})
+                session.update("/undo", {"version": 1})
+                self.assertEqual(session.game.state, original)
+                self.assertEqual(session.proposal, move)
+
+    def test_malformed_policy_output_still_reports_an_error(self):
+        session = _Session(lambda _: None, 0, "competitive")
+        self.assertIsNone(session.proposal)
+        self.assertIn("Action", session.error)

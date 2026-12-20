@@ -13,7 +13,8 @@ uv run carcassonne
 
 Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The debugger starts with two players and a reproducible random policy. Set the seed and scoring mode, then click **New game** to apply them.
 
-- The blue outline previews the policy's pick. Dashed squares are legal positions. Click one to override the pick, then choose a rotation and a meeple area. Click **Restore** to return to the policy's choice.
+- Click any square to preview a move. Dashed squares have at least one legal rotation. Click the preview, press **R**, or use **Rotation** to try all four orientations. Choose a meeple area in the bottom bar. **Restore** returns to the policy's pick.
+- Orange means playable. Red means an invalid position, rotation or action. Red previews never change the game: **Step** and **Run** pause until you correct the move. Equivalent rotations of symmetric tiles map to SGE's canonical action.
 - **Step** (→) commits the preview. **Run** (Space) follows the policy for both seats. **Undo** (←) rewinds the game and restores the previous suggestion. Drag to pan; **Fit** recenters the board.
 - Hover over a placed tile for its coordinates, type, rotation and any meeple. The GUI labels players 1 and 2; Python uses 0 and 1. Tile IDs, area IDs and action indices are zero-based in both.
 
@@ -73,7 +74,7 @@ def prefer_monasteries(state: State) -> Action:
 serve(prefer_monasteries, seed=427, mode="collaborative")
 ```
 
-For a transformer, encode the board and current draw, then score one candidate per `state.actions` entry. Return `state.actions[int(logits.argmax())]`. Indices are local to the observation; save the actual action or the ordered candidates with training targets. Use `state.player` to dispatch different policies by seat. Illegal predictions and exceptions pause autoplay and show the error at the failing position. Undo restores the game and cached pick, not a model's internal state or RNG.
+For a transformer, encode the board and current draw, then score one candidate per `state.actions` entry. Return `state.actions[int(logits.argmax())]`. Indices are local to the observation; save the actual action or the ordered candidates with training targets. Use `state.player` to dispatch different policies by seat. An out-of-list `Action` pauses autoplay and appears in red at the proposed coordinates. Correct it and press **Step** to continue. Exceptions or malformed outputs show an error instead. Undo restores the game and cached pick, not a model's internal state or RNG.
 
 ## Engine scope and research tools
 

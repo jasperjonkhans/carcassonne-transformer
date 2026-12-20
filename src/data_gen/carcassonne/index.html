@@ -7,47 +7,40 @@
 <link rel="stylesheet" href="style.css">
 <script defer src="board.js"></script>
 <header>
-  <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M2 5h6v5h5V5h6v5h5V5h6v11l-3 3v9h-8v-6a3 3 0 0 0-6 0v6H5v-9l-3-3Z"/></svg>Carcassonne</h1>
-  <span class="subtitle">Policy debugger</span>
   <form id="settings">
     <label>Seed <input type="number" id="seed" required min="-2147483648" max="2147483647"></label>
     <select id="mode" aria-label="Scoring for new game"><option value="competitive">Competitive</option><option value="collaborative">Collaborative</option></select>
     <button>New game</button>
   </form>
+  <div class="transport" role="group" aria-label="Playback">
+    <button id="undo" title="Undo (left arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 2 7l4 4M2 7h7q5 0 5 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Undo</button>
+    <button id="step" title="Play the preview (right arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2v12l9-6zM12 2h2v12h-2z"/></svg>Step</button>
+    <button id="run" title="Run or pause policy (space)" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2v12l10-6z"/><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><span>Run</span></button>
+  </div>
+  <div class="view">
+    <span id="turn"></span><span id="deck"></span>
+    <div id="zoom" role="group" aria-label="Board zoom"><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="plus" aria-label="Zoom in">+</button></div>
+  </div>
 </header>
 <main>
-  <section id="board" aria-label="Board">
-    <div id="map"></div>
-    <div class="turn"><strong id="turn"></strong><span id="deck"></span></div>
-    <div id="legend"><span class="dashed"></span><span id="legal"></span><span class="outline"></span>Preview</div>
-    <div id="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="plus" aria-label="Zoom in">+</button></div>
-  </section>
+  <section id="board" aria-label="Board"><div id="map"></div></section>
   <aside>
-    <section>
-      <table><thead><tr><th>Player</th><th>Meeples</th><th>Score</th></tr></thead><tbody id="players"></tbody></table>
-      <div id="total" hidden></div>
-    </section>
-    <section id="selection">
-      <h2>Drawn tile <code id="tile"></code></h2>
-      <div class="details">
-        <div id="draw"></div>
-        <div>Position <output id="position"></output></div>
-        <label>Rotation <select id="rotation"></select></label>
-      </div>
-      <label class="figure">Meeple <select id="area"></select></label>
-    </section>
-    <section id="result" role="status" hidden></section>
-    <section id="controls">
-      <h2>Policy <span id="policy"></span></h2>
-      <button id="suggestion" title="Restore the policy's suggested action"></button>
-      <p id="error" role="alert" hidden></p>
-      <div class="buttons">
-        <button id="undo" title="Undo (left arrow)"><svg viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M4 11h10q6 0 6 6v2"/></svg>Undo</button>
-        <button id="step" title="Play the preview (right arrow)">Step<svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
-        <button id="run" title="Run or pause policy (space)">Run</button>
-      </div>
-      <p class="hint" id="hint">Click a dashed square to change the preview. Step plays it. Run follows the policy.</p>
-    </section>
+    <table><thead><tr><th>Player</th><th>Score</th><th>Meeples</th></tr></thead><tbody id="players"></tbody></table>
+    <div id="total" hidden></div>
   </aside>
+  <p id="error" role="alert" hidden></p>
 </main>
+<footer>
+  <div id="selection">
+    <span id="draw"></span><span id="tile"></span><output id="position"></output>
+    <label>Rotation <select id="rotation"></select></label>
+    <label>Meeple <select id="area"></select></label>
+  </div>
+  <strong id="result" role="status" hidden></strong>
+  <div class="policy">
+    <span id="legal"></span><span id="actions"></span>
+    <span class="name">Policy <b id="policy"></b></span>
+    <button id="suggestion" title="Restore the policy's suggested action"></button>
+  </div>
+</footer>
 </html>

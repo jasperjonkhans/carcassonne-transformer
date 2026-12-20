@@ -34,22 +34,30 @@ class _Session:
 
     def suggest(self):
         state = self.game.state
-        self.pick = self.error = None
+        self.proposal = self.error = None
         if state.done:
             return
         if self.policy is None:
-            self.pick = Random(f"{self.game.seed}:{len(self.history)}").randrange(
-                len(state.actions)
+            self.proposal = Random(f"{self.game.seed}:{len(self.history)}").choice(
+                state.actions
             )
             return
         try:
             action = self.policy(state)
-            if action not in state.actions:
-                raise ValueError(f"illegal policy action: {action!r}")
-            self.pick = state.actions.index(action)
+            if not isinstance(action, Action) or not all(
+                type(value) is int for value in asdict(action).values()
+            ):
+                raise TypeError("Policy must return an Action with integer fields")
+            self.proposal = action
         except Exception as exc:
             # Keep the failing position inspectable instead of playing a fallback move.
             self.error = f"{type(exc).__name__}: {exc}"
+
+    @property
+    def pick(self):
+        if self.proposal in self.game.state.actions:
+            return self.game.state.actions.index(self.proposal)
+        return None
 
     def update(self, path, data):
         if data.get("version") != self.version:
@@ -57,7 +65,7 @@ class _Session:
         if path == "/reset":
             self.reset(data["seed"], data["mode"])
         elif path == "/undo" and self.history:
-            _, self.pick, self.error = self.history.pop()
+            _, self.proposal, self.error = self.history.pop()
             # SGE game copies share their draw RNG. Replay to restore the deck too.
             self.game.reset()
             for action, _, _ in self.history:
@@ -68,7 +76,7 @@ class _Session:
                 raise ValueError("Invalid action index")
             action = self.game.state.actions[i]
             self.game.step(action)
-            self.history.append((action, self.pick, self.error))
+            self.history.append((action, self.proposal, self.error))
             self.suggest()
         else:
             raise ValueError("Unavailable command")
@@ -83,6 +91,7 @@ class _Session:
             version=self.version,
             policy=self.name,
             pick=self.pick,
+            proposal=asdict(self.proposal) if self.proposal else None,
             error=self.error,
             types=[asdict(t) for t in tile_types()],
         )
