@@ -224,6 +224,9 @@ async function request(path, data) {
   try {
     const response = await fetch(path, data && { method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({...data, version: state.version}) });
+    if (response.headers.get('Content-Type')?.split(';')[0] !== 'application/json') {
+      throw Error(`${path}: HTTP ${response.status} ${response.statusText} — expected a JSON response`);
+    }
     const next = await response.json();
     if (!response.ok) throw Error(next.error);
     state = next;

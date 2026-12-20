@@ -1,10 +1,11 @@
 from dataclasses import asdict
+from http.client import HTTPConnection
 import json
 from random import Random
 import unittest
 
 from carcassonne import Action, Game, PlacedTile, tile_types
-from carcassonne.gui import _Session
+from carcassonne.gui import _Session, _server
 
 
 class GameTests(unittest.TestCase):
@@ -78,6 +79,37 @@ class GameTests(unittest.TestCase):
 
 
 class DebuggerTests(unittest.TestCase):
+    def test_step_from_local_gui_returns_json_and_rejects_other_origins(self):
+        for host, status in (
+            ("localhost", 200),
+            ("127.0.0.1", 200),
+            ("other.test", 403),
+        ):
+            with (
+                self.subTest(host=host),
+                _server(_Session(None, 2084, "competitive"), 0) as server,
+            ):
+                port = server.server_port
+                client = HTTPConnection("127.0.0.1", port, timeout=3)
+                self.addCleanup(client.close)
+                headers = {
+                    "Host": f"{host}:{port}",
+                    "Origin": f"http://{host}:{port}",
+                    "Content-Type": "application/json",
+                }
+                client.request("POST", "/step", '{"index":25,"version":0}', headers)
+                server.handle_request()
+                response = client.getresponse()
+                self.assertEqual(response.status, status)
+                self.assertEqual(
+                    response.headers.get_content_type(), "application/json"
+                )
+                body = json.load(response)
+                if status == 200:
+                    self.assertEqual(len(body["board"]), 2)
+                else:
+                    self.assertIn("error", body)
+
     def test_rewind_restores_draw_and_prediction_without_rerunning_policy(self):
         calls = []
 

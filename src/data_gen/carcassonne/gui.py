@@ -97,15 +97,7 @@ class _Session:
         )
 
 
-def serve(
-    policy: Policy | None = None,
-    *,
-    seed: int = 2084,
-    mode: Mode = "competitive",
-    port: int = 8765,
-) -> None:
-    """Serve a two-player debugger on loopback. A policy picks one of state.actions."""
-    session = _Session(policy, seed, mode)
+def _server(session, port):
     lock = Lock()
 
     class Handler(BaseHTTPRequestHandler):
@@ -120,6 +112,9 @@ def serve(
             self.end_headers()
             self.wfile.write(body)
 
+        def error(self, status, message):
+            self.reply(json.dumps({"error": message}).encode(), status=status)
+
         def do_GET(self):
             if self.path in _FILES:
                 name, mime = _FILES[self.path]
@@ -129,14 +124,13 @@ def serve(
                     body = json.dumps(session.snapshot()).encode()
                 self.reply(body)
             else:
-                self.send_error(404)
+                self.error(404, "Not found")
 
         def do_POST(self):
-            if (
-                self.headers.get("Origin") != url
-                or self.headers.get_content_type() != "application/json"
-            ):
-                return self.send_error(403)
+            if self.headers.get("Origin") not in origins:
+                return self.error(403, f"Origin not allowed. Open the debugger at {url}")
+            if self.headers.get_content_type() != "application/json":
+                return self.error(415, "Expected application/json")
             try:
                 size = int(self.headers.get("Content-Length", 0))
                 if not 0 < size <= 1024:
@@ -149,9 +143,23 @@ def serve(
                     body = json.dumps(session.snapshot()).encode()
                 self.reply(body)
             except (KeyError, ValueError, TypeError) as exc:
-                self.reply(json.dumps({"error": str(exc)}).encode(), status=400)
+                self.error(400, str(exc))
 
-    with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    url = f"http://127.0.0.1:{server.server_port}"
+    origins = {url, f"http://localhost:{server.server_port}"}
+    return server
+
+
+def serve(
+    policy: Policy | None = None,
+    *,
+    seed: int = 2084,
+    mode: Mode = "competitive",
+    port: int = 8765,
+) -> None:
+    """Serve a two-player debugger on loopback. A policy picks one of state.actions."""
+    with _server(_Session(policy, seed, mode), port) as server:
         url = f"http://127.0.0.1:{server.server_port}"
         print(f"Carcassonne debugger: {url}  (Ctrl+C to stop)", flush=True)
         try:
