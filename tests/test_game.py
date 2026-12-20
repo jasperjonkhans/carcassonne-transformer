@@ -1,0 +1,106 @@
+from dataclasses import asdict
+import json
+from random import Random
+import unittest
+
+from carcassonne import Action, Game, PlacedTile, tile_types
+from carcassonne.gui import _Session
+
+
+class GameTests(unittest.TestCase):
+    def test_seeded_opening_and_oriented_meeple(self):
+        game = Game(seed=5)
+        opening = game.state
+        self.assertEqual(opening.board, (PlacedTile(0, 0, 3, 0, -1, -1),))
+        self.assertEqual((opening.player, opening.tile, opening.remaining), (0, 6, 70))
+        self.assertEqual(len(tile_types()), 24)
+        self.assertEqual(tile_types()[3].edges, "FRCR")
+        next_state = game.step(Action(1, 0, 1, 0))
+        self.assertEqual(next_state.board[1], PlacedTile(1, 0, 6, 1, 0, 0))
+        self.assertEqual(next_state.meeples, (6, 7))
+        self.assertEqual(next_state.player, 1)
+        json.dumps(asdict(next_state))
+        self.assertEqual(game.reset(), opening)
+        self.assertEqual(game.step(Action(1, 0, 1, 0)), next_state)
+
+    def test_reject_invalid_input_without_advancing(self):
+        for args in (
+            dict(mode="other"),
+            dict(players=5),
+            dict(seed=2**31),
+            dict(seed=None),
+        ):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                Game(**args)
+        game = Game()
+        before = game.state
+        with self.assertRaises(ValueError):
+            game.step(Action(0, 0, 0))
+        self.assertIs(game.state, before)
+
+    def test_rotated_monastery_accepts_a_monk(self):
+        game = Game(seed=427)
+        action = Action(-1, 0, 2, 12)
+        self.assertIn(action, game.state.actions)
+        self.assertEqual(game.step(action).board[0], PlacedTile(-1, 0, 0, 2, 0, 12))
+
+    def test_discard_does_not_skip_a_player(self):
+        game = Game(seed=26, players=4)
+        for index in (11, 6, 13, 6, 38, 7):
+            state = game.step(game.state.actions[index])
+        self.assertEqual((len(state.board), state.remaining, state.player), (7, 63, 2))
+
+    def test_full_games_both_objectives_and_final_scoring(self):
+        competitive = Game(seed=9)
+        team = Game(seed=9, mode="collaborative")
+        rng = Random(9)
+        state = competitive.state
+        while not state.done:
+            self.assertEqual(state.actions, tuple(sorted(set(state.actions))))
+            action = rng.choice(state.actions)
+            state = competitive.step(action)
+            other = team.step(action)
+            self.assertEqual(state.scores, other.scores)
+            self.assertEqual(other.utility, (sum(state.scores),) * 2)
+            a, b = state.scores
+            self.assertEqual(state.utility, (a - b, b - a))
+            for i, free in enumerate(state.meeples):
+                self.assertEqual(free + sum(t.owner == i for t in state.board), 7)
+        self.assertEqual(state.scores, (16, 16))
+        self.assertEqual(state.winners, (0, 1))
+        self.assertEqual(other.winners, ())
+        self.assertEqual(
+            (state.player, state.tile, state.remaining, state.actions),
+            (None, None, 0, ()),
+        )
+        with self.assertRaises(RuntimeError):
+            competitive.step(action)
+
+
+class DebuggerTests(unittest.TestCase):
+    def test_rewind_restores_draw_and_prediction_without_rerunning_policy(self):
+        calls = []
+
+        def policy(state):
+            calls.append(state)
+            return state.actions[-1]
+
+        session = _Session(policy, 2084, "competitive")
+        session.update("/step", {"index": 0, "version": 0})
+        before = session.game.state
+        session.update("/step", {"index": 1, "version": 1})
+        after = session.game.state
+        session.update("/undo", {"version": 2})
+        self.assertEqual(session.game.state, before)
+        self.assertEqual(session.pick, len(before.actions) - 1)
+        self.assertEqual(len(calls), 3)
+        session.update("/step", {"index": 1, "version": 3})
+        self.assertEqual(session.game.state, after)
+
+    def test_bad_prediction_is_reported_not_played(self):
+        session = _Session(lambda _: Action(0, 0, 0), 0, "competitive")
+        self.assertIsNone(session.pick)
+        self.assertIn("illegal policy action", session.error)
+        self.assertEqual(len(session.game.state.board), 1)
+        with self.assertRaises(ValueError):
+            session.update("/step", {"index": -1, "version": 0})

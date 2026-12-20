@@ -1,0 +1,22 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv
+
+# Local experiment data (use external storage for research runs)
+data/
+outputs/
+artifacts/
+checkpoints/
+wandb/
+.env
+
+# Only the standalone runtime is vendored in the Python package.
+/sge-carcassonne-2026wt/

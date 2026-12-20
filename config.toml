@@ -1,0 +1,5 @@
+# Optional project settings; Runner does not read this file automatically.
+# Read it explicitly with tomllib in experiment code when needed.
+[backend.modal]
+# Modal CLI/SDK manages authentication; no credentials belong in this file.
+modal_toml_path = "~/.modal.toml"

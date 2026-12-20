@@ -1,0 +1,114 @@
+:root {
+  font: 14px/1.45 system-ui, sans-serif;
+  color: #192f46;
+  --muted: #566a7e;
+  --blue: #2058cc;
+  --line: #d7e0e9;
+}
+* { box-sizing: border-box }
+body, h1, h2, p { margin: 0 }
+body { height: 100dvh; display: flex; flex-direction: column }
+[hidden] { display: none !important }
+header, h1, h2, form, label, .turn, #legend, .buttons, #zoom, button { display: flex; align-items: center }
+header { padding: 14px 24px; gap: 16px; border-bottom: 1px solid var(--line) }
+h1 { gap: 9px; font-size: 20px; letter-spacing: -.7px }
+h1 svg { width: 30px; color: var(--blue) }
+.subtitle { border-left: 1px solid var(--line); padding-left: 16px; color: var(--muted) }
+form { margin-left: auto; gap: 10px }
+label { gap: 8px; color: var(--muted) }
+button, input, select {
+  min-width: 0; height: 36px; border: 1px solid #c5d1de; border-radius: 7px;
+  background: white; color: inherit; font: inherit; padding: 0 10px;
+}
+select, input { color: #192f46 }
+code, output, input { font: 14px ui-monospace, monospace }
+input { width: 100px }
+button, select { cursor: pointer }
+button { justify-content: center; gap: 6px; font-weight: 600; white-space: nowrap }
+button:hover:not(:disabled), select:hover:not(:disabled) { background: #f0f5ff; border-color: #7494bf }
+button:disabled, select:disabled { opacity: .46; cursor: default }
+:focus-visible { outline: 3px solid #1476d6; outline-offset: 3px }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 336px; min-height: 0; flex: 1 }
+#board {
+  position: relative; overflow: hidden; isolation: isolate; touch-action: none;
+  background-color: #edf2f6;
+  background-image: linear-gradient(to right, #dce5ed 1px, transparent 1px), linear-gradient(#dce5ed 1px, transparent 1px);
+  background-size: var(--unit) var(--unit); cursor: grab; user-select: none;
+}
+#board:active { cursor: grabbing }
+#map { position: absolute; width: var(--unit); height: var(--unit); z-index: -1 }
+.square { position: absolute; width: 100%; height: 100%; padding: 0; border-radius: 4%; border: 0 }
+.square svg, #draw svg { display: block; width: 100%; border-radius: 4%; box-shadow: inset 0 0 0 1px #0001 }
+.square svg { outline: 1px solid #263d4838; outline-offset: -1px }
+button.square { background: transparent }
+button.square:not(.preview)::after {
+  content: '+'; inset: 5%; border: 2px dashed #7f9abb; color: #6985a7; position: absolute;
+  border-radius: 6%; display: grid; place-items: center; font-size: calc(.23 * var(--unit)); font-weight: 400;
+}
+button.square:hover:not(.preview)::after { border-color: var(--blue); color: var(--blue); background: #2058cc0a }
+.square.preview { z-index: 1; box-shadow: 0 0 0 3px var(--blue), 0 5px 16px #10388535; background: white; cursor: default }
+.preview svg { opacity: .85 }
+.turn, #legend, #zoom { position: absolute; cursor: default; border: 1px solid var(--line); background: #fff; border-radius: 9px }
+.turn, #legend { left: 20px; padding: 9px 14px; color: var(--muted); font-size: 13px }
+.turn { top: 20px; gap: 12px }
+.turn strong { color: #192f46; font-size: 15px }
+#deck { border-left: 1px solid var(--line); padding-left: 12px }
+#legend { bottom: 20px; gap: 7px }
+.dashed, .outline { width: 14px; height: 14px; border: 1.5px dashed #6581a6; border-radius: 3px }
+.outline { border: 2px solid var(--blue); margin-left: 8px }
+#zoom { bottom: 20px; right: 20px; overflow: hidden }
+#zoom button { border: none; border-radius: 0; height: 38px; min-width: 38px }
+#zoom button:focus-visible { outline-offset: -3px }
+#minus, #plus { font-size: 20px; font-weight: 400 }
+aside { overflow-y: auto; border-left: 1px solid var(--line) }
+aside section { padding: 24px; border-bottom: 1px solid var(--line) }
+aside section:last-child { border: 0 }
+table { width: 100%; text-align: right; border-collapse: collapse; font-variant-numeric: tabular-nums }
+th, td { padding: 0 }
+th:first-child, td:first-child { text-align: left }
+th { font-weight: 500; color: var(--muted); font-size: 13px }
+td { padding-top: 15px; font-weight: 550 }
+td:last-child { font-size: 18px; font-weight: 650 }
+td svg { width: 22px; vertical-align: middle; margin-right: 7px }
+tr[aria-current="true"] td:first-child::after { content: ''; display: inline-block; margin-left: 8px; border: 5px solid transparent; border-right: 6px solid currentColor; border-left: 0 }
+#total { margin-top: 12px; text-align: right; font-weight: 600 }
+h2 { font-size: 16px; letter-spacing: -.35px; justify-content: space-between; gap: 12px; margin-bottom: 18px }
+h2 span, h2 code { font-size: 14px; color: var(--muted); font-weight: 500; letter-spacing: normal; overflow-wrap: anywhere }
+.details { display: grid; grid-template-columns: 104px 1fr; gap: 8px 20px; align-items: center }
+#draw { grid-row: span 2 }
+.details div:not(#draw), .details label { display: grid; color: var(--muted); gap: 4px; font-size: 13px }
+output { color: #192f46 }
+.figure { justify-content: space-between; margin-top: 18px }
+.figure select { width: calc(100% - 124px) }
+#suggestion { justify-content: flex-start; font: 13px ui-monospace, monospace; background: #edf3ff; border-color: transparent; color: #184799; width: 100% }
+#suggestion:disabled { opacity: 1 }
+#suggestion:not(:disabled) { border-color: #709ce0 }
+.buttons { margin-top: 16px; gap: 8px }
+.buttons button { flex: 1; height: 40px }
+.buttons svg { width: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+button#step { background: var(--blue); border: none; color: #fff; flex: 1.4 }
+button#step:hover:not(:disabled) { background: #1748ae }
+#error { color: #b13628; overflow-wrap: anywhere }
+.hint { color: var(--muted); font-size: 13px; margin-top: 16px }
+@media (max-height: 740px) { aside section { padding-block: 16px } }
+@media (max-width: 870px) { .subtitle { display: none } }
+@media (max-width: 740px) {
+  body { height: auto }
+  header { flex-wrap: wrap; padding: 10px 14px; gap: 8px }
+  form { width: 100%; gap: 6px; font-size: 13px }
+  form button, select, input { padding: 0 6px }
+  form label { min-width: 0; flex: 1 }
+  form input { flex: 1 }
+  main { display: block }
+  #board { height: max(340px, 48dvh) }
+  aside { border: none; display: flex; flex-direction: column }
+  aside section { padding: 15px 20px }
+  #selection { order: 1; border-top: 1px solid var(--line) }
+  #suggestion { font-size: 12px }
+  .turn, #legend { left: 8px; font-size: 12px; padding: 6px 9px }
+  .turn { top: 8px }
+  #zoom { right: 8px }
+  #zoom, #legend { bottom: 8px }
+  #zoom button { min-width: 30px; height: 31px; padding-inline: 5px }
+  h2 { margin-bottom: 10px }
+}
