@@ -15,6 +15,7 @@ _FILES = {
     "/": ("index.html", "text/html"),
     "/board.js": ("board.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
+    "/tiles.png": ("tiles.png", "image/png"),
 }
 
 
@@ -106,7 +107,9 @@ def _server(session, port):
 
         def reply(self, body, content_type="application/json", status=200):
             self.send_response(status)
-            self.send_header("Content-Type", content_type + "; charset=utf-8")
+            if content_type.startswith("text/"):
+                content_type += "; charset=utf-8"
+            self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
@@ -128,7 +131,9 @@ def _server(session, port):
 
         def do_POST(self):
             if self.headers.get("Origin") not in origins:
-                return self.error(403, f"Origin not allowed. Open the debugger at {url}")
+                return self.error(
+                    403, f"Origin not allowed. Open the debugger at {url}"
+                )
             if self.headers.get_content_type() != "application/json":
                 return self.error(415, "Expected application/json")
             try:

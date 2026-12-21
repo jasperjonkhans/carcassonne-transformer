@@ -1,44 +1,8 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const colors = ['#68caff', '#ff859a'];
-const rotate = (n, body) => `<g transform="rotate(${90 * n} 50 50)">${body}</g>`;
 
-// Draw each tile type once. Paths start from the north edge.
-function terrain(t) {
-  const sides = type => [0, 1, 2, 3].filter(i => t.edges[(i + 1) % 4] === type);
-  const roads = sides('R'), cities = sides('C');
-  const corner = sides => sides[1] - sides[0] === 3 ? 3 : sides[0];
-  let art = '<rect width="100" height="100" fill="#557661"/>';
-  if (roads.length) {
-    const bend = roads.length === 2 && roads[1] - roads[0] !== 2;
-    const road = bend ? rotate(corner(roads), '<path d="M50 0V30L70 50H100"/>')
-      : roads.map(i => rotate(i, '<path d="M50 0V50"/>')).join('');
-    art += `<g fill="none" stroke="#e7e2cc" stroke-width="10">${road}</g>`;
-    if (roads.length > 2) art += '<rect x="41" y="41" width="18" height="18" fill="#343637"/>';
-  }
-  if (cities.length) {
-    const wall = d => `<path d="${d}" fill="#bd8055" stroke="#573f33" stroke-width="2.5"/>`;
-    if (!t.connected_cities) {
-      for (const i of cities) art += rotate(i, wall('M-3 -3 20 20H80L103 -3'));
-    } else if (cities.length === 4) {
-      art += '<rect width="100" height="100" fill="#bd8055"/>';
-    } else if (cities.length === 3) {
-      art += rotate(sides('F')[0] ?? roads[0], wall('M-3 -3 37 37H63L103 -3V104H-3Z'));
-    } else if (cities[1] - cities[0] === 2) {
-      art += rotate(cities[0], wall('M-3 -3 20 20V80L-3 103H103L80 80V20L103 -3Z'));
-    } else {
-      art += rotate(corner(cities), wall('M-3 -3 103 103V-3Z'));
-    }
-    if (t.shield) {
-      const shift = cities.length === 2 && cities[1] - cities[0] !== 2 ? '-16 -12' : '0 -6';
-      art += `<path transform="translate(${shift})" d="M40 34H60V48L50 56 40 48Z" fill="#343637" stroke="#f2e7cd" stroke-width="3"/>`;
-    }
-  }
-  if (t.monastery) art += '<path fill="#363837" d="M33 33h34v34H33z"/><path stroke="#e7e2cc" stroke-width="6" d="M50 38V62M39 48H61"/>';
-  return art;
-}
-
-let state, art, current, selected, running = false, busy = false, timer;
+let state, current, selected, running = false, busy = false, timer;
 const edge = (tile, rotation, area) => state.types[tile].edges[(Math.floor(area / 3) + rotation) % 4];
 function feature(rotation, area) {
   if (area === -1) return 'None';
@@ -50,7 +14,10 @@ function feature(rotation, area) {
 }
 
 function picture(tile, rotation, owner = -1, area = -1) {
-  let drawing = rotate(-rotation, art[tile]);
+  // Six columns in SGE ID order, already aligned to rotation zero.
+  const col = tile % 6, row = Math.floor(tile / 6);
+  let drawing = `<use href="#tiles" x="${-100 * col}" y="${-100 * row}"
+    transform="rotate(${-90 * rotation} 50 50)"/>`;
   if (owner >= 0 && area >= 0 && area <= 12) {
     const slot = edge(tile, rotation, area) === 'R' ? area % 3 : 1;
     const [x, y] = area === 12 ? [50, 50] : [
@@ -58,8 +25,8 @@ function picture(tile, rotation, owner = -1, area = -1) {
       [[87, 31], [86, 50], [87, 69]], [[69, 87], [50, 86], [31, 87]],
     ][Math.floor(area / 3)][slot];
     drawing += `<g transform="translate(${x} ${y})" fill="#12171a">
-      <rect x="-11" y="-11" width="22" height="22" stroke="#12171a" stroke-width="2" fill="${colors[owner]}"/>
-      <text text-anchor="middle" y="5" font-family="monospace" font-size="15" font-weight="bold">${owner+1}</text></g>`;
+      <circle r="12" stroke="#12171a" stroke-width="2.5" fill="${colors[owner]}"/>
+      <text text-anchor="middle" y="6" font-family="sans-serif" font-size="17" font-weight="bold">${owner+1}</text></g>`;
   }
   return `<svg viewBox="0 0 100 100" aria-hidden="true">${drawing}</svg>`;
 }
@@ -192,7 +159,6 @@ function preview(a) {
 }
 
 function render() {
-  art ??= state.types.map(terrain);
   const done = state.player === null, team = state.mode === 'collaborative';
   $('turn').textContent = done ? 'Game over' : `Turn ${state.board.length}`;
   $('deck').textContent = `Deck ${state.remaining}`;

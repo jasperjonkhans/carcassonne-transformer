@@ -4,8 +4,8 @@
   font-variant-numeric: tabular-nums;
   --text: #e2e4e6;
   --muted: #adb1b6;
-  --bar: #303236;
-  --edge: #141518;
+  --bar: #242629;
+  --edge: #151619;
   --accent: #ffac48;
   --invalid: #ff5b61;
   --mono: 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
@@ -19,15 +19,15 @@ header, footer, form, label, .transport, .view, #zoom, #selection, .policy, butt
 header, footer { padding: 6px 10px; background: var(--bar); color: var(--muted) }
 header { display: grid; grid-template-columns: 1fr auto 1fr; border-bottom: 1px solid var(--edge) }
 button, input, select {
-  appearance: none; font: inherit; color: var(--text); background: #45484d; height: 26px;
-  border: 1px solid var(--edge); border-radius: 0; padding: 0 9px; min-width: 0;
+  appearance: none; font: inherit; color: var(--text); background: #35383c; height: 28px;
+  border: 1px solid var(--edge); border-radius: 3px; padding: 0 9px; min-width: 0;
 }
 input, select, output, td, #tile, #turn { font-family: var(--mono) }
-input, select { background: #202225; padding: 0 6px }
+input, select { background: #191b1d; padding: 0 6px }
 input { width: 85px }
 select {
   padding-right: 22px;
-  background: #202225 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath fill='%23c2c6cb' d='M0 0h8L4 5z'/%3E%3C/svg%3E") no-repeat right 7px center;
+  background: #191b1d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath fill='%23c2c6cb' d='M0 0h8L4 5z'/%3E%3C/svg%3E") no-repeat right 7px center;
 }
 button, select { cursor: pointer }
 button { justify-content: center }
@@ -45,33 +45,31 @@ input:hover, select:hover:not(:disabled) { border-color: #787c81 }
 #turn, #tile, output, #policy { color: var(--text); font-weight: 400 }
 #minus, #plus { width: 28px; font-size: 16px }
 
-/* The grid and both world axes move with the board, not the viewport. */
 main { position: relative; overflow: hidden }
 #board {
   position: absolute; inset: 0; isolation: isolate; touch-action: none; user-select: none; cursor: grab;
-  background-color: #202225;
-  background-image: linear-gradient(to right, #2e3034 1px, transparent 1px), linear-gradient(#2e3034 1px, transparent 1px);
+  background-color: #191b1d;
+  background-image: linear-gradient(to right, #232527 1px, transparent 1px), linear-gradient(#232527 1px, transparent 1px);
   background-size: var(--unit) var(--unit);
 }
 #board:active { cursor: grabbing }
 #map { position: absolute; width: var(--unit); height: var(--unit) }
-#map::before, #map::after { content: ''; position: absolute; pointer-events: none }
-#map::before { top: 50%; left: -100vw; width: 200vw; height: 1px; background: #513b3d }
-#map::after { left: 50%; top: -100vh; height: 200vh; width: 1px; background: #374b3f; z-index: -1 }
-.square { position: absolute; width: 100%; height: 100%; padding: 0; border: 0 }
-.square svg, #draw svg { display: block; width: 100%; outline: 1px solid #141518aa; outline-offset: -1px }
+.square { position: absolute; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0 }
+.square svg, #draw svg { display: block; width: 100%; overflow: hidden }
+.square svg { outline: 1px solid #14151855; outline-offset: -1px }
 button.square, button.square:hover:not(:disabled) { background: transparent }
 button.square:not(.preview)::after {
   content: '+'; position: absolute; inset: 3%; display: grid; place-items: center;
-  border: 1px dashed #71767e; color: #a4a8ae; font: calc(.18 * var(--unit)) var(--mono);
+  border: 1px dashed #56595d; color: #a4a8ae; font: calc(.22 * var(--unit)) var(--mono);
 }
 button.square:not(.preview):hover::after { background: #ffac4810; color: var(--accent); border-color: var(--accent) }
-.square.preview svg { outline: 2px solid var(--accent); outline-offset: -2px }
+.square.preview { z-index: 1; box-shadow: 0 0 0 1px var(--edge) }
+.square.preview svg { outline: 3px solid var(--accent); outline-offset: -3px }
 .preview[aria-invalid=true] svg { opacity: .7; outline-color: var(--invalid) }
 .preview[aria-invalid=true]::after {
   content: ''; position: absolute; inset: 0; background: #e62b354d; border: 2px solid var(--invalid);
 }
-aside { position: absolute; top: 14px; left: 16px; pointer-events: none; font-size: 12px }
+aside { position: absolute; top: 8px; left: 6px; padding: 6px 10px; background: #191b1def; pointer-events: none; font-size: 12px }
 table { border-collapse: collapse; text-align: right }
 th, td { padding: 3px 0 3px 20px; font-weight: 400 }
 th { color: var(--muted) }

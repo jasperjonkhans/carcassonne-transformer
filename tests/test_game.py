@@ -2,6 +2,7 @@ from dataclasses import asdict
 from http.client import HTTPConnection
 import json
 from random import Random
+from struct import unpack_from
 import unittest
 
 from carcassonne import Action, Game, PlacedTile, tile_types
@@ -84,6 +85,22 @@ class GameTests(unittest.TestCase):
 
 
 class DebuggerTests(unittest.TestCase):
+    def test_debugger_serves_one_square_per_tile_type(self):
+        with _server(_Session(None, 10, "competitive"), 0) as server:
+            client = HTTPConnection("127.0.0.1", server.server_port, timeout=3)
+            self.addCleanup(client.close)
+            client.request("GET", "/tiles.png")
+            server.handle_request()
+            response = client.getresponse()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.headers["Content-Type"], "image/png")
+            png = response.read()
+        self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
+        width, height = unpack_from(">II", png, 16)  # PNG IHDR
+        side = width // 6
+        self.assertEqual(width % 6, 0)
+        self.assertEqual(width * height, len(tile_types()) * side**2)
+
     def test_step_from_local_gui_returns_json_and_rejects_other_origins(self):
         for host, status in (
             ("localhost", 200),
