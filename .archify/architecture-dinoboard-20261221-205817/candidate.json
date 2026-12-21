@@ -1,0 +1,22 @@
+{
+  "schema_version":1,"diagram_type":"architecture",
+  "meta":{"title":"DinoBoard · One SGE decision","locale":"en","quality_profile":"showcase","output":".archify/architecture-dinoboard-20261221-205817/dinoboard.html","repository":{"url":"git@github.com:jasperjonkhans/carcassonne-transformer.git","revision":"11b24454a140532181aa3edd07cdd8f9ff4cb62e","link_mode":"local-only"}},
+  "components":[
+    {"id":"caller","type":"frontend","label":"Policy debugger","sublabel":"Suggest a move for this seat","pos":[36,42],"size":[190,74],"sources":[{"path":"src/data_gen/carcassonne/gui.py","line":35,"end_line":60}]},
+    {"id":"turn","type":"backend","label":"Private turn","sublabel":"Group legal actions by tile pose","pos":[356,42],"size":[206,74],"sources":[{"path":"src/learners/baselines/turn.py","line":73,"end_line":109}]},
+    {"id":"encode","type":"backend","label":"Token encoder","sublabel":"Global, draw, tiles and frontier","pos":[710,42],"size":[198,74],"sources":[{"path":"src/learners/baselines/dinoboard.py","line":156,"end_line":208}]},
+    {"id":"net","type":"backend","label":"DinoBoard ONNX","sublabel":"CPU · policy output only","pos":[710,222],"size":[198,74],"sources":[{"path":"src/learners/baselines/dinoboard.py","line":22,"end_line":28},{"path":"src/learners/baselines/dinoboard.py","line":211,"end_line":214}]},
+    {"id":"select","type":"backend","label":"Legal selection","sublabel":"Best pose, then claim or pass","pos":[356,222],"size":[206,74],"sources":[{"path":"src/learners/baselines/dinoboard.py","line":217,"end_line":230},{"path":"src/learners/baselines/turn.py","line":99,"end_line":109}]},
+    {"id":"commit","type":"frontend","label":"Move preview","sublabel":"Accept or edit the suggestion","pos":[36,222],"size":[190,74],"sources":[{"path":"src/data_gen/carcassonne/gui.py","line":57,"end_line":95}]},
+    {"id":"sge","type":"external","label":"Game.step","sublabel":"Commit to the SGE engine","pos":[36,399],"size":[190,74],"sources":[{"path":"src/data_gen/carcassonne/gui.py","line":73,"end_line":80},{"path":"src/data_gen/carcassonne/__init__.py","line":175,"end_line":193}]}
+  ],
+  "connections":[
+    {"id":"observe","from":"caller","to":"turn","label":"State"},
+    {"id":"view","from":"turn","to":"encode","label":"Board + draw"},
+    {"id":"infer","from":"encode","to":"net","label":"N × 94 floats"},
+    {"id":"rank","from":"net","to":"select","label":"Policy logits"},
+    {"id":"second","from":"select","to":"turn","label":"If claim possible","variant":"dashed"},
+    {"id":"return","from":"select","to":"commit","label":"One Action"},
+    {"id":"step","from":"commit","to":"sge","label":"Step or Run","variant":"emphasis"}
+  ]
+}

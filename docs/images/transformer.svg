@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 644" width="1500" height="644" role="img" aria-labelledby="title desc">
+  <title id="title">DinoBoard token transformer, first inference on turn 49 of seed 10</title>
+  <desc id="desc">The adapter encodes 92 tokens of 94 floats each. Type-specific projections and tile embeddings produce 128-wide vectors. A CLS token joins the sequence for four pre-normalized transformer blocks with relative positional bias. The policy has 1614 logits. This adapter does not request the two values. A second call scores the four legal meeple choices on a private preview.</desc>
+  <defs>
+    <style>
+      text{font-family:Arial,'Liberation Sans',sans-serif;fill:#fff4db;font-size:28px}
+      .label{font-family:'DejaVu Sans Mono',monospace;font-size:20px;letter-spacing:2px;fill:#90c7cb;font-weight:700}
+      .heading{font-weight:bold;font-size:34px}
+      .minor{font-size:24px;fill:#b5cbd6}
+      .num{font-family:'DejaVu Sans Mono',monospace;font-size:25px;fill:#ffcc77}
+      .amber{fill:#ffcc77}.teal{fill:#72dbc4}
+      .wire{stroke:#74c9bf;stroke-width:3;fill:none;stroke-linejoin:round}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1L9 5L1 9Z" fill="#74c9bf"/></marker>
+    <g id="tile"><rect width="36" height="36" rx="4" fill="#267268"/><path d="M0 18H36" stroke="#fff0c1" stroke-width="6"/><path d="M2 0H34L29 10H7Z" fill="#ef9865"/></g>
+    <g id="head"><rect width="39" height="39" rx="3" fill="#194557" stroke="#6fcabc" stroke-width="1.5"/><path d="M13 0V39M26 0V39M0 13H39M0 26H39" stroke="#49828b"/><path d="M1 1H12V12H1ZM14 14H25V25H14ZM27 27H38V38H27Z" fill="#7bcdb8"/><path d="M1 27H12V38H1ZM27 1H38V12H27Z" fill="#3a8b8b"/></g>
+  </defs>
+  <rect width="1500" height="644" rx="22" fill="#091e31"/>
+  <path d="M44 87H1456M44 506H1456" stroke="#274858" stroke-width="2"/>
+  <text class="label" x="44" y="56">INPUT  /  TURN 49</text>
+  <text class="label" x="499" y="56">SHARED ENCODER</text>
+  <text class="label" x="1067" y="56">NETWORK OUTPUTS</text>
+  <text x="44" y="148" class="heading">92 tokens</text><text x="235" y="147" class="num">× 94 floats</text>
+  <circle cx="64" cy="207" r="17" fill="none" stroke="#71d5bf" stroke-width="3"/><path d="M47 207H81M64 190Q48 207 64 224Q80 207 64 190" fill="none" stroke="#71d5bf" stroke-width="2"/>
+  <use href="#tile" x="46" y="246"/><path d="M46 264H64V282" fill="none" stroke="#fff0c1" stroke-width="6"/><path d="M64 264H82" stroke="#267268" stroke-width="7"/>
+  <use href="#tile" x="46" y="304"/>
+  <rect x="46" y="362" width="36" height="36" rx="5" fill="none" stroke="#83c9d5" stroke-width="3" stroke-dasharray="6 5"/>
+  <text x="104" y="216">Game context</text><text x="104" y="274">Current draw</text><text x="104" y="332">Placed tiles</text><text x="104" y="390">Frontier cells</text>
+  <g text-anchor="end"><text x="363" y="216" class="num">1</text><text x="363" y="274" class="num">1</text><text x="363" y="332" class="num">49</text><text x="363" y="390" class="num">41</text></g>
+  <text x="44" y="462" class="minor">7 header + 87 feature fields</text>
+  <path class="wire" d="M393 202H410V384H393"/><path class="wire" d="M410 293H451V153H491" marker-end="url(#arrow)"/>
+  <rect x="495" y="110" width="439" height="85" rx="12" fill="#123749" stroke="#327276" stroke-width="2"/>
+  <text x="714" y="145" text-anchor="middle" style="font-weight:700">Project to width 128</text>
+  <text x="714" y="177" text-anchor="middle" class="minor">Add tile embedding and CLS</text>
+  <path class="wire" d="M714 195V232" marker-end="url(#arrow)"/>
+  <g stroke="#528782" stroke-width="2" fill="#163747">
+    <rect x="521" y="270" width="439" height="176" rx="13"/>
+    <rect x="513" y="262" width="439" height="176" rx="13"/>
+    <rect x="505" y="254" width="439" height="176" rx="13"/>
+    <rect x="497" y="246" width="439" height="176" rx="13" fill="#113246" stroke="#75cabc"/>
+  </g>
+  <text x="521" y="289" style="font-size:28px;font-weight:bold">Pre-LN block</text><text x="911" y="289" class="num" text-anchor="end">× 4</text>
+  <use href="#head" x="520" y="309"/><text x="575" y="338" style="font-size:26px">4 heads · 32 dims each</text>
+  <path d="M522 364L544 388L559 367M522 388L544 364L559 388M522 376H559" stroke="#77c6bc" fill="none" stroke-width="2"/>
+  <text x="575" y="387" style="font-size:26px">FFN 128 → 256 → 128</text>
+  <text x="716" y="482" text-anchor="middle" class="minor">Relative position bias · GELU</text>
+  <path d="M960 342H1006V201H1049" class="wire" marker-end="url(#arrow)"/>
+  <path d="M1006 342V418H1049" class="wire" stroke-dasharray="6 7" marker-end="url(#arrow)"/>
+  <circle cx="1006" cy="342" r="5" fill="#71d5bf"/>
+  <text x="1070" y="148" class="heading">Policy</text><text class="num" text-anchor="end" x="1456" y="147">1,614 logits</text>
+  <g transform="translate(1074 229)" stroke-width="6">
+    <title>48 legal placement logits in adapter order, rescaled from −4.82 to 1.08. Gold marks the selected pose.</title>
+    <path d="M0 0v-19M8 0v-9M16 0v-9M24 0v-9M32 0v-7M40 0v-8M48 0v-8M56 0v-28M64 0v-28M72 0v-29M80 0v-7M88 0v-7M96 0v-7M104 0v-59M120 0v-7M128 0v-7M136 0v-7M144 0v-7M152 0v-6M160 0v-10M168 0v-6M176 0v-6M184 0v-6M192 0v-22M200 0v-9M208 0v-9M216 0v-10M224 0v-40M232 0v-8M240 0v-32M248 0v-7M256 0v-6M264 0v-7M272 0v-8M280 0v-7M288 0v-8M296 0v-8M304 0v-19M312 0v-19M320 0v-20M328 0v-18M336 0v-18M344 0v-19M352 0v-44M360 0v-7M368 0v-7M376 0v-7" stroke="#6cc3b6"/>
+    <path d="M112 0v-59" stroke="#ffc76d"/>
+  </g>
+  <text x="1070" y="269" class="minor">Tile placements</text><text x="1456" y="269" class="num" text-anchor="end">1,600</text>
+  <text x="1070" y="308" class="minor">Meeple slots + pass</text><text x="1456" y="308" class="num" text-anchor="end">13 + 1</text>
+  <path d="M1070 349H1456" stroke="#2c5261" stroke-width="2"/>
+  <text x="1070" y="414" class="heading">Value</text><text class="num" text-anchor="end" x="1456" y="414">2 values</text>
+  <text x="1070" y="457" class="minor">Unused in greedy play</text>
+  <text x="44" y="557" class="label">LEGAL ACTIONS</text><text x="44" y="604" class="num">189 candidates</text>
+  <text x="434" y="557" class="label">PASS 1 · 48 POSES</text><text x="434" y="604" class="num">(−2, −2) · 270° CCW</text>
+  <text x="879" y="557" class="label">PASS 2 · 4 CHOICES</text><text x="879" y="604" class="num">Monastery</text>
+  <text x="1263" y="557" class="label">RETURN</text><text x="1263" y="604" class="num">1 Action</text>
+  <g class="wire" marker-end="url(#arrow)"><path d="M314 579H386"/><path d="M767 579H839"/><path d="M1150 579H1222"/></g>
+</svg>

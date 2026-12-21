@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "a0bcdf66-b341-45d0-b230-a1a5bc9c3773",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/jjonkhans/Code/research_environment/carcassonne/.archify/architecture-dinoboard-20261221-205817/candidate.json",
+  "output": "/home/jjonkhans/Code/research_environment/carcassonne/.archify/architecture-dinoboard-20261221-205817/dinoboard.html",
+  "specification": {
+    "sha256": "0fb8e9077b1a76073391b2aee47ce3fa6718de0fa30b0ba40895213bbd674e8c",
+    "bytes": 2688
+  },
+  "artifact": {
+    "sha256": "c328e0d60353125c34b9ab3c0438468c61b241c8cd6d56d4485be00d4a20acd1",
+    "bytes": 756244
+  }
+}
