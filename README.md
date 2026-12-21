@@ -1,6 +1,6 @@
 # Carcassonne transformer research
 
-A Python environment and local policy debugger for the supplied SGE Carcassonne engine. Java handles the deck, legal moves, meeples and scoring. Python exposes **one decision per turn**, with the same observation and action list in headless games and the GUI. No trained model is included.
+A Python environment and local policy debugger for the supplied SGE Carcassonne engine. Java handles the deck, legal moves, meeples and scoring. Python exposes **one decision per turn**, with the same observation and action list in headless games and the GUI. Two optional [pretrained baselines](#pretrained-baselines) support two-player games. Weights are downloaded separately.
 
 ## Start
 
@@ -44,6 +44,7 @@ print(state.scores, state.winners)   # (16, 16) (0, 1)
 | --- | --- |
 | `board` | Tuple of `PlacedTile(x, y, tile, rotation, owner, area)` sorted by `(x, y)`. Both `owner` and `area` are `-1` if unoccupied. |
 | `tile`, `remaining` | Drawn tile type ID and count still face down, excluding the current tile. `tile` is `None` at game end. |
+| `last_position`, `discarded` | `(x, y)` of the last player placement (`None` before the first move) and the tuple of already discarded unplayable tile types in draw order. Neither reveals future draws. |
 | `player`, `done` | Zero-based acting seat, or `None` when `done` is true. Chance turns are automatic. |
 | `actions` | Legal `Action(x, y, rotation, area=-1)` values sorted by those four fields. Empty at game end. |
 | `scores`, `meeples` | Per-seat points and available meeples. Terminal scores include final scoring. |
@@ -75,6 +76,36 @@ serve(prefer_monasteries, seed=427, mode="collaborative")
 ```
 
 For a transformer, encode the board and current draw, then score one candidate per `state.actions` entry. Return `state.actions[int(logits.argmax())]`. Indices are local to the observation; save the actual action or the ordered candidates with training targets. Use `state.player` to dispatch different policies by seat. An out-of-list `Action` pauses autoplay and appears in red at the proposed coordinates. Correct it and press **Step** to continue. Exceptions or malformed outputs show an error instead. Undo restores the game and cached pick, not a model's internal state or RNG.
+
+## Pretrained baselines
+
+From the repository root, download and verify both checkpoints once (~33 MB total). They stay in the ignored `checkpoints/` directory. Inference is offline on CPU.
+
+```sh
+uv run --locked python -m src.learners.baselines
+uv run --locked python -c 'from carcassonne.gui import serve; from src.learners.baselines import dinoboard; serve(dinoboard)'
+```
+
+Replace `dinoboard` with `resnet` in both places for the CNN. For a headless match:
+
+```python
+from carcassonne import Game
+from src.learners.baselines import dinoboard, resnet
+
+game = Game(seed=9)
+policies = (dinoboard, resnet)
+while not game.state.done:
+    policy = policies[game.state.player]
+    game.step(policy(game.state))
+print(game.state.scores)
+```
+
+Both policies take a `State` and return a member of `state.actions`. They greedily choose a legal tile placement, then a legal meeple placement or pass on a private preview. Only `Game.step` advances SGE. No MCTS, training, hidden deck or policy history is involved. Both require two players and were trained for competition; collaborative mode does not change their objective.
+
+- **[DinoBoard token transformer](https://github.com/Dino-Board/DinoBoard/blob/e0125062aa3344650e97f0f0a59f14d501c356fc/games/carcassonne/model/carcassonne_tok_2p.onnx)** (`carcassonne_tok_2p.onnx`, [step 2800](https://github.com/Dino-Board/DinoBoard/commit/d844ffbb4)). The [token layout](https://github.com/Dino-Board/DinoBoard/blob/e0125062aa3344650e97f0f0a59f14d501c356fc/docs/games/carcassonne_api.md) includes connected features, projected scores, bag counts and placement previews. Relative positions let us remap pointer IDs without imposing the original 20×20 limit. The encoder adapts [DinoBoard's reference](https://github.com/Dino-Board/DinoBoard/tree/e0125062aa3344650e97f0f0a59f14d501c356fc/tests/carcassonne) under [MIT](src/learners/baselines/LICENSE.DinoBoard).
+- **[Joshua Ishal's residual CNN](https://github.com/dentaljosh/carcassone/blob/0e4f3aae8193b72711c6def0f7cc6d5d5b5e02e6/src/carcassonne_ai/network.py)** ([`iter_06.pt`](https://github.com/dentaljosh/carcassone/releases/tag/bootstrap-v1), 6 blocks × 96 channels). Training included the River, which SGE does not use. The adapter encodes the base game with 78 board planes and 10 scalars. Moves outside the centered 25×25 window are scored in additional windows; these predictions see only part of the board.
+
+`tests/test_baselines.py` includes offline encoding tests. With both checkpoints present it also plays a full game and tests a board wider than either model's native window.
 
 ## Engine scope and research tools
 

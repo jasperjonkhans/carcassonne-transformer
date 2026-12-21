@@ -1,0 +1,13 @@
+policies:
+  dinoboard: src.learners.baselines.dinoboard
+  resnet: src.learners.baselines.resnet
+first_seed: 0
+seed_count: 100
+warmup_seed: -1
+torch_threads: 1
+bootstrap_seed: 42
+bootstrap_samples: 10000
+tracking:
+  project: carcassonne-baselines
+  mode: offline
+output_dir: experiments/baseline-duel/outputs/${now:%Y-%m-%d_%H-%M-%S}

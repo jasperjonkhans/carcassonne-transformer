@@ -50,6 +50,11 @@ class GameTests(unittest.TestCase):
         for index in (11, 6, 13, 6, 38, 7):
             state = game.step(game.state.actions[index])
         self.assertEqual((len(state.board), state.remaining, state.player), (7, 63, 2))
+        self.assertEqual(state.last_position, (-1, -2))
+        self.assertEqual(state.discarded, (2,))
+        self.assertEqual(game.step(state.actions[0]).discarded, (2,))
+        self.assertIsNone(game.reset().last_position)
+        self.assertEqual(game.state.discarded, ())
 
     def test_full_games_both_objectives_and_final_scoring(self):
         competitive = Game(seed=9)

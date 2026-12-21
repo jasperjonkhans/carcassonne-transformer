@@ -49,6 +49,8 @@ class State:
     mode: Mode
     utility: tuple[float, ...]
     actions: tuple[Action, ...]
+    last_position: tuple[int, int] | None = None
+    discarded: tuple[int, ...] = ()  # unplayable tile types in draw order
 
     @property
     def done(self) -> bool:
@@ -178,12 +180,17 @@ class Game:
             raise ValueError(f"not a legal action: {action!r}")
         place = JClass("sge.CarcassonnePlaceAction")
         move = place(action.x, action.y, action.rotation, action.area)
-        return self._advance(self._game.doAction(move))
+        return self._advance(
+            self._game.doAction(move), (action.x, action.y), self.state.discarded
+        )
 
-    def _advance(self, game) -> State:
-        # Negative players are chance nodes, including consecutive discarded tiles.
+    def _advance(self, game, last_position=None, discarded=()) -> State:
+        # A draw that leaves SGE at a chance node was discarded, not played.
         while not game.isGameOver() and game.getCurrentPlayer() < 0:
-            game = game.doAction(game.determineNextAction())
+            draw = game.determineNextAction()
+            game = game.doAction(draw)
+            if game.getCurrentPlayer() < 0:
+                discarded += (self._types[draw.getTileId()],)
         state = game.getBoard()
         registry = state.getMeepleRegistry()
         deck = state.getTileDeck()
@@ -203,6 +210,8 @@ class Game:
             mode=self.mode,
             utility=utility,
             actions=() if done else _actions(game, state),
+            last_position=last_position,
+            discarded=discarded,
         )
         self._game = game
         return self.state
